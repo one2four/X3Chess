@@ -1,0 +1,33 @@
+<view class="board-shell" style="{{boardStyle}}">
+  <block wx:for="{{squares}}" wx:key="left">
+    <view
+      class="board-square"
+      style="left:{{item.left}}%;top:{{item.top}}%;width:{{item.size}}%;height:{{item.size}}%;{{squareStyle}}"
+    ></view>
+  </block>
+
+  <block wx:for="{{connectors}}" wx:key="left">
+    <view
+      class="board-connector"
+      style="left:{{item.left}}%;top:{{item.top}}%;width:{{item.width}}%;height:{{item.height}}%;{{connectorStyle}}"
+    ></view>
+  </block>
+
+  <block wx:for="{{slots}}" wx:key="index">
+    <view class="slot-anchor" style="{{item.wrapperStyle}}" data-index="{{item.index}}" bindtap="handleTap">
+      <view wx:if="{{item.isHint}}" class="hint-ring" style="{{item.hintStyle}}"></view>
+      <view wx:if="{{item.isSelected}}" class="selected-ring" style="{{item.selectedStyle}}"></view>
+
+      <view wx:if="{{item.itemType === 'empty'}}" class="empty-node" style="{{item.nodeStyle}}"></view>
+
+      <view wx:elif="{{item.itemType === 'blocked'}}" class="blocked-mark">
+        <view class="blocked-line is-first" style="{{item.blockedLineStyle}}"></view>
+        <view class="blocked-line is-second" style="{{item.blockedLineStyle}}"></view>
+      </view>
+
+      <view wx:else class="piece" style="{{item.pieceStyle}}">
+        <view wx:if="{{item.showInner}}" class="piece-inner" style="{{item.innerStyle}}"></view>
+      </view>
+    </view>
+  </block>
+</view>

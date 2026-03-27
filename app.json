@@ -1,0 +1,16 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/game/game",
+    "pages/settings/settings"
+  ],
+  "window": {
+    "navigationBarTitleText": "经典九子棋",
+    "navigationBarBackgroundColor": "#f4ead8",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f4ead8",
+    "backgroundTextStyle": "light"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

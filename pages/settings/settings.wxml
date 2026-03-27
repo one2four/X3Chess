@@ -1,0 +1,89 @@
+<view class="page-shell settings-shell" style="{{pageStyle}}">
+  <view class="panel" style="{{cardStyle}}">
+    <view class="section-title">基础信息</view>
+    <view class="section-desc">昵称会用于联机房间展示，联机地址指向你部署的 WebSocket 服务。</view>
+
+    <view class="field-block">
+      <view class="field-label">昵称</view>
+      <input class="text-input" value="{{settings.profile.nick}}" maxlength="12" placeholder="请输入昵称" bindblur="onNickBlur" />
+    </view>
+
+    <view class="field-block">
+      <view class="field-label">联机地址</view>
+      <input class="text-input" value="{{settings.network.socketUrl}}" placeholder="ws://127.0.0.1:3100" bindblur="onSocketBlur" />
+    </view>
+  </view>
+
+  <view class="panel" style="{{cardStyle}}">
+    <view class="section-title">棋盘主题</view>
+    <view class="chip-row">
+      <view
+        class="chip {{settings.visual.boardTheme === item.key ? 'is-active' : ''}}"
+        wx:for="{{options.boardThemes}}"
+        wx:key="key"
+        data-key="{{item.key}}"
+        bindtap="selectBoardTheme"
+      >
+        {{item.label}}
+      </view>
+    </view>
+  </view>
+
+  <view class="panel" style="{{cardStyle}}">
+    <view class="section-title">棋子配色</view>
+    <view class="chip-row">
+      <view
+        class="chip {{settings.visual.piecePalette === item.key ? 'is-active' : ''}}"
+        wx:for="{{options.piecePalettes}}"
+        wx:key="key"
+        data-key="{{item.key}}"
+        bindtap="selectPiecePalette"
+      >
+        {{item.label}}
+      </view>
+    </view>
+
+    <view class="section-title sub-title">棋子样式</view>
+    <view class="chip-row">
+      <view
+        class="chip {{settings.visual.pieceStyle === item.key ? 'is-active' : ''}}"
+        wx:for="{{options.pieceStyles}}"
+        wx:key="key"
+        data-key="{{item.key}}"
+        bindtap="selectPieceStyle"
+      >
+        {{item.label}}
+      </view>
+    </view>
+  </view>
+
+  <view class="panel" style="{{cardStyle}}">
+    <view class="section-title">音效预留</view>
+    <view class="section-desc">URL 为空时不会播放，只保留事件位，方便后续接入对战音效资源。</view>
+
+    <view class="switch-line">
+      <text>开启音效</text>
+      <switch checked="{{settings.audio.enabled}}" color="{{theme.boardTheme.accent}}" bindchange="onAudioToggle" />
+    </view>
+
+    <view class="field-block">
+      <view class="field-label">音量 {{audioVolumePercent}}%</view>
+      <slider min="0" max="100" step="5" value="{{audioVolumePercent}}" activeColor="{{theme.boardTheme.accent}}" bindchange="onVolumeChange" />
+    </view>
+
+    <block wx:for="{{audioEventList}}" wx:key="key">
+      <view class="field-block">
+        <view class="field-label">{{item.label}}</view>
+        <input
+          class="text-input"
+          value="{{settings.audio.events[item.key]}}"
+          data-key="{{item.key}}"
+          placeholder="https:// 或本地音频路径"
+          bindblur="onAudioUrlBlur"
+        />
+      </view>
+    </block>
+  </view>
+
+  <button class="danger-btn" bindtap="resetDefault">恢复默认配置</button>
+</view>

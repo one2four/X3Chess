@@ -1,0 +1,94 @@
+<view class="page-shell game-shell" style="{{pageStyle}}">
+  <view class="panel status-panel" style="{{panelStyle}}">
+    <view class="status-top">
+      <view>
+        <view class="mode-badge">{{modeLabel}}</view>
+        <view class="status-title">{{statusText}}</view>
+      </view>
+      <view class="phase-badge">{{phaseText}}</view>
+    </view>
+    <view class="status-desc">{{hintText}}</view>
+    <view wx:if="{{busyText}}" class="busy-line">{{busyText}}</view>
+  </view>
+
+  <view wx:if="{{mode === 'online'}}" class="panel online-panel" style="{{panelStyle}}">
+    <view class="section-title">联机房间</view>
+    <view class="section-desc">当前昵称：{{settings.profile.nick}}。先启动本地或线上 WebSocket 服务，再创建或加入房间。</view>
+
+    <view class="room-line">
+      <text class="room-key">服务状态</text>
+      <text class="room-value">{{roomStatus}}</text>
+    </view>
+    <view class="room-line">
+      <text class="room-key">房间号</text>
+      <text class="room-value">{{roomCode || '未加入'}}</text>
+    </view>
+    <view class="room-line">
+      <text class="room-key">你的执子</text>
+      <text class="room-value">{{onlineSeat === 1 ? '黑方' : (onlineSeat === 2 ? '白方' : '未分配')}}</text>
+    </view>
+    <view class="room-line">
+      <text class="room-key">黑方</text>
+      <text class="room-value">{{blackPlayerName}}</text>
+    </view>
+    <view class="room-line">
+      <text class="room-key">白方</text>
+      <text class="room-value">{{whitePlayerName}}</text>
+    </view>
+
+    <input class="text-input" value="{{joinCode}}" placeholder="输入 4 位房间号" maxlength="4" bindinput="bindJoinCode" />
+
+    <view class="btn-row">
+      <button class="secondary-btn flex-btn" bindtap="createRoom">创建房间</button>
+      <button class="ghost-btn flex-btn" bindtap="joinRoom">加入房间</button>
+    </view>
+    <button wx:if="{{roomCode}}" class="danger-btn" bindtap="leaveRoom">离开房间</button>
+  </view>
+
+  <view class="panel board-panel" style="{{panelStyle}}">
+    <morris-board
+      board="{{state.board}}"
+      selectedIdx="{{selectedIdx}}"
+      hints="{{hints}}"
+      settings="{{settings}}"
+      disabled="{{!canTapBoard}}"
+      bindslottap="handleSlotTap"
+    />
+  </view>
+
+  <view class="stats-grid">
+    <view class="panel stats-card black-card" style="{{panelStyle}}">
+      <view class="player-head">
+        <view class="player-dot is-black"></view>
+        <view>
+          <view class="player-name">黑方</view>
+          <view class="player-sub">{{mode === 'online' ? blackPlayerName : '玩家一'}}</view>
+        </view>
+      </view>
+      <view class="stats-text">{{blackStatsText}}</view>
+    </view>
+
+    <view class="panel stats-card white-card" style="{{panelStyle}}">
+      <view class="player-head">
+        <view class="player-dot is-white"></view>
+        <view>
+          <view class="player-name">白方</view>
+          <view class="player-sub">{{mode === 'online' ? whitePlayerName : (mode === 'ai' ? 'AI' : '玩家二')}}</view>
+        </view>
+      </view>
+      <view class="stats-text">{{whiteStatsText}}</view>
+    </view>
+  </view>
+
+  <view class="panel misc-panel" style="{{panelStyle}}">
+    <view class="misc-line">
+      <text class="room-key">禁落点数量</text>
+      <text class="room-value">{{blockedCount}}</text>
+    </view>
+    <view class="misc-line">
+      <text class="room-key">当前规则</text>
+      <text class="room-value">走棋阶段仅允许相邻一步</text>
+    </view>
+    <button wx:if="{{mode !== 'online'}}" class="primary-btn" bindtap="resetGame">重新开始</button>
+  </view>
+</view>

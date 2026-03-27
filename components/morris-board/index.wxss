@@ -1,0 +1,82 @@
+.board-shell {
+  position: relative;
+  width: 700rpx;
+  height: 700rpx;
+  max-width: 100%;
+  border-radius: 36rpx;
+  box-shadow: 0 24rpx 40rpx rgba(36, 21, 8, 0.18);
+  overflow: hidden;
+}
+
+.board-square {
+  position: absolute;
+  box-sizing: border-box;
+  border-width: 6rpx;
+  border-style: solid;
+}
+
+.board-connector {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.slot-anchor {
+  position: absolute;
+  width: 82rpx;
+  height: 82rpx;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hint-ring,
+.selected-ring {
+  position: absolute;
+  width: 82rpx;
+  height: 82rpx;
+  border-radius: 999rpx;
+}
+
+.empty-node {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 999rpx;
+}
+
+.piece {
+  width: 50rpx;
+  height: 50rpx;
+  border-radius: 999rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.piece-inner {
+  border-radius: 999rpx;
+}
+
+.blocked-mark {
+  position: relative;
+  width: 44rpx;
+  height: 44rpx;
+}
+
+.blocked-line {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8rpx;
+  height: 46rpx;
+  border-radius: 999rpx;
+  transform-origin: center;
+}
+
+.blocked-line.is-first {
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.blocked-line.is-second {
+  transform: translate(-50%, -50%) rotate(-45deg);
+}

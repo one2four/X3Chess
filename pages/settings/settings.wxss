@@ -1,0 +1,24 @@
+.settings-shell {
+  display: flex;
+  flex-direction: column;
+}
+
+.field-block {
+  margin-top: 22rpx;
+}
+
+.sub-title {
+  margin-top: 26rpx;
+}
+
+.switch-line {
+  margin-top: 22rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 28rpx;
+}
+
+.settings-shell .panel {
+  margin-bottom: 24rpx;
+}
