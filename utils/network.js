@@ -3,6 +3,7 @@ class OnlineClient {
     this.socketTask = null;
     this.connected = false;
     this.connecting = false;
+    this.connectPromise = null;
     this.url = '';
     this.listeners = {
       status: [],
@@ -35,8 +36,8 @@ class OnlineClient {
       return Promise.resolve();
     }
 
-    if (this.connecting) {
-      return Promise.resolve();
+    if (this.connecting && this.url === url && this.connectPromise) {
+      return this.connectPromise;
     }
 
     if (this.socketTask) {
@@ -46,12 +47,31 @@ class OnlineClient {
     this.url = url;
     this.connecting = true;
 
-    return new Promise((resolve, reject) => {
+    this.connectPromise = new Promise((resolve, reject) => {
+      let settled = false;
       const task = wx.connectSocket({
         url
       });
 
       this.socketTask = task;
+
+      const resolveOnce = () => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        this.connectPromise = null;
+        resolve();
+      };
+
+      const rejectOnce = (error) => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        this.connectPromise = null;
+        reject(error);
+      };
 
       task.onOpen(() => {
         this.connected = true;
@@ -60,16 +80,20 @@ class OnlineClient {
           connected: true,
           text: '已连接联机服务'
         });
-        resolve();
+        resolveOnce();
       });
 
       task.onClose(() => {
+        const closedBeforeOpen = this.connecting && !this.connected;
         this.connected = false;
         this.connecting = false;
         this.emit('status', {
           connected: false,
           text: '联机连接已断开'
         });
+        if (closedBeforeOpen) {
+          rejectOnce(new Error('socket closed before open'));
+        }
       });
 
       task.onError((error) => {
@@ -79,13 +103,15 @@ class OnlineClient {
           message: '连接联机服务失败',
           detail: error
         });
-        reject(error);
+        rejectOnce(error);
       });
 
       task.onMessage((message) => {
         this.handleMessage(message.data);
       });
     });
+
+    return this.connectPromise;
   }
 
   handleMessage(raw) {
@@ -148,6 +174,7 @@ class OnlineClient {
     this.socketTask = null;
     this.connected = false;
     this.connecting = false;
+    this.connectPromise = null;
   }
 }
 

@@ -1,0 +1,6 @@
+{
+  "deviceOrientation": "portrait",
+  "networkTimeout": {
+    "connectSocket": 10000
+  }
+}

@@ -1,16 +1,49 @@
 {
-  "description": "X3chess mini program",
+  "description": "X3chess mini game",
   "packOptions": {
     "ignore": [
       {
-        "type": "folder",
-        "value": "server"
+        "value": "server",
+        "type": "folder"
       },
       {
-        "type": "folder",
-        "value": "tests"
+        "value": "tests",
+        "type": "folder"
+      },
+      {
+        "value": "pages",
+        "type": "folder"
+      },
+      {
+        "value": "components",
+        "type": "folder"
+      },
+      {
+        "value": "app.js",
+        "type": "file"
+      },
+      {
+        "value": "app.json",
+        "type": "file"
+      },
+      {
+        "value": "app.wxss",
+        "type": "file"
+      },
+      {
+        "value": "sitemap.json",
+        "type": "file"
+      },
+      {
+        "value": "index.html",
+        "type": "file"
+      },
+      {
+        "value": "README.md",
+        "type": "file"
       }
-    ]
+    ],
+    "include": []
   },
   "setting": {
     "urlCheck": false,
@@ -18,13 +51,35 @@
     "enhance": true,
     "postcss": true,
     "minified": false,
-    "compileHotReLoad": true
+    "compileHotReLoad": true,
+    "compileWorklet": false,
+    "uglifyFileName": false,
+    "uploadWithSourceMap": true,
+    "packNpmManually": false,
+    "packNpmRelationList": [],
+    "minifyWXSS": true,
+    "minifyWXML": true,
+    "localPlugins": false,
+    "disableUseStrict": false,
+    "useCompilerPlugins": false,
+    "condition": false,
+    "swc": false,
+    "disableSWC": true,
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    }
   },
-  "compileType": "miniprogram",
+  "compileType": "game",
   "libVersion": "3.4.0",
-  "appid": "touristappid",
+  "appid": "wx6d7383b7ca69e333",
   "projectname": "X3chess",
   "simulatorType": "wechat",
   "condition": {},
-  "miniprogramRoot": "./"
+  "minigameRoot": "./",
+  "miniprogramRoot": "./",
+  "simulatorPluginLibVersion": {},
+  "isGameTourist": false,
+  "editorSetting": {}
 }

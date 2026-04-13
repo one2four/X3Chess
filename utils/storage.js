@@ -23,6 +23,9 @@ const DEFAULT_SETTINGS = {
       win: ''
     }
   },
+  gameplay: {
+    aiDifficulty: 'medium'
+  },
   network: {
     socketUrl: 'ws://127.0.0.1:3100'
   }
@@ -52,6 +55,10 @@ function normalizeSettings(raw) {
   }
   if (!PIECE_STYLES[merged.visual.pieceStyle]) {
     merged.visual.pieceStyle = DEFAULT_SETTINGS.visual.pieceStyle;
+  }
+  if (!merged.gameplay || !['low', 'medium', 'high'].includes(merged.gameplay.aiDifficulty)) {
+    merged.gameplay = Object.assign({}, DEFAULT_SETTINGS.gameplay, merged.gameplay || {});
+    merged.gameplay.aiDifficulty = DEFAULT_SETTINGS.gameplay.aiDifficulty;
   }
 
   const volume = Number(merged.audio.volume);

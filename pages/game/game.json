@@ -1,6 +1,0 @@
-{
-  "navigationBarTitleText": "开始对局",
-  "usingComponents": {
-    "morris-board": "/components/morris-board/index"
-  }
-}
