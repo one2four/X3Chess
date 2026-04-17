@@ -167,11 +167,21 @@ function fitText(ctx, text, maxWidth, options) {
 function drawButton(ctx, rect, options) {
   const config = options || {};
   const variant = config.variant || 'ghost';
+  const isPressed = config.pressed || false;
+  const scale = isPressed ? 0.94 : 1;
+  const offsetY = isPressed ? 2 : 0;
+
   const fillMap = {
-    primary: 'linear-gradient(135deg, #8f5d2b 0%, #c18744 100%)',
-    secondary: 'linear-gradient(135deg, #27424f 0%, #3e6272 100%)',
-    ghost: 'rgba(255, 255, 255, 0.82)',
-    danger: 'linear-gradient(135deg, #8c332f 0%, #b75047 100%)'
+    primary: isPressed
+      ? 'linear-gradient(135deg, #7a4f22 0%, #a8703a 100%)'
+      : 'linear-gradient(135deg, #8f5d2b 0%, #c18744 100%)',
+    secondary: isPressed
+      ? 'linear-gradient(135deg, #1e3340 0%, #335050 100%)'
+      : 'linear-gradient(135deg, #27424f 0%, #3e6272 100%)',
+    ghost: isPressed ? 'rgba(240, 230, 215, 0.85)' : 'rgba(255, 255, 255, 0.82)',
+    danger: isPressed
+      ? 'linear-gradient(135deg, #762826 0%, #9e4039 100%)'
+      : 'linear-gradient(135deg, #8c332f 0%, #b75047 100%)'
   };
   const textMap = {
     primary: '#fff9f1',
@@ -182,29 +192,36 @@ function drawButton(ctx, rect, options) {
   const strokeMap = {
     primary: 'rgba(0, 0, 0, 0)',
     secondary: 'rgba(0, 0, 0, 0)',
-    ghost: 'rgba(125, 87, 45, 0.15)',
+    ghost: isPressed ? 'rgba(125, 87, 45, 0.25)' : 'rgba(125, 87, 45, 0.15)',
     danger: 'rgba(0, 0, 0, 0)'
   };
 
-  drawPanel(ctx, rect, {
-    radius: config.radius == null ? rect.height / 2 : config.radius,
+  const scaledRect = {
+    x: rect.x + rect.width * (1 - scale) / 2,
+    y: rect.y + offsetY,
+    width: rect.width * scale,
+    height: rect.height * scale
+  };
+
+  drawPanel(ctx, scaledRect, {
+    radius: config.radius == null ? scaledRect.height / 2 : config.radius,
     fillStyle: fillMap[variant] || fillMap.ghost,
     strokeStyle: strokeMap[variant],
     lineWidth: 1.2,
-    shadow: config.shadow !== false,
+    shadow: config.shadow !== false && !isPressed,
     shadowColor: 'rgba(53, 31, 9, 0.14)',
     shadowBlur: 12,
-    shadowOffsetY: 6
+    shadowOffsetY: isPressed ? 2 : 6
   });
 
   drawText(
     ctx,
-    fitText(ctx, config.label || '', rect.width - 20, {
+    fitText(ctx, config.label || '', scaledRect.width - 20, {
       fontSize: config.fontSize || 15,
       fontWeight: config.fontWeight || '700'
     }),
-    rect.x + rect.width / 2,
-    rect.y + rect.height / 2,
+    scaledRect.x + scaledRect.width / 2,
+    scaledRect.y + scaledRect.height / 2,
     {
       fontSize: config.fontSize || 15,
       fontWeight: config.fontWeight || '700',
@@ -240,18 +257,47 @@ function hitCircle(point, circle) {
   return dx * dx + dy * dy <= circle.radius * circle.radius;
 }
 
+function lerp(start, end, t) {
+  return start + (end - start) * t;
+}
+
+function easeOutQuad(t) {
+  return t * (2 - t);
+}
+
+function easeInOutQuad(t) {
+  return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t;
+}
+
+function animate(ctx, duration, callback) {
+  const startTime = Date.now();
+  function frame() {
+    const elapsed = Date.now() - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    callback(progress, easeOutQuad(progress));
+    if (progress < 1) {
+      requestAnimationFrame(frame);
+    }
+  }
+  frame();
+}
+
 module.exports = {
   createBackgroundFill,
   DEFAULT_FONT,
+  animate,
   drawButton,
   drawPanel,
   drawParagraph,
   drawPill,
   drawText,
+  easeInOutQuad,
+  easeOutQuad,
   fillRoundRect,
   fitText,
   hitCircle,
   hitRect,
+  lerp,
   roundRectPath,
   strokeRoundRect
 };

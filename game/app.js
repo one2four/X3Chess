@@ -4,6 +4,9 @@ const { getThemeOptions, getVisualTheme } = require('../utils/themes');
 const { AI_DIFFICULTIES, MatchController, MODE_LABELS } = require('./match-controller');
 const ui = require('./ui');
 
+const PIECE_ANIM_DURATION = 180;
+const RIPPLE_DURATION = 300;
+
 const PREVIEW_BOARD = [
   PLAYERS.BLACK, PLAYERS.NONE, PLAYERS.WHITE,
   PLAYERS.NONE, PLAYERS.BLACK, PLAYERS.NONE,
@@ -60,6 +63,10 @@ class MiniGameApp {
     this.networkClient = null;
     this.scene = 'home';
     this.interactions = [];
+    this.pressedButtons = new Set();
+    this.touchPoint = null;
+    this.pieceAnimation = null;
+    this.ripples = [];
 
     this.match = new MatchController({
       getSettings: () => this.settings,
@@ -73,9 +80,17 @@ class MiniGameApp {
     this.match.onChange = () => {
       this.theme = getVisualTheme(this.settings);
     };
+    this.match.onPiecePlaced = (index) => {
+      this.triggerPieceAnimation(index);
+    };
+    this.match.onGameReset = () => {
+      this.winAnimStart = null;
+    };
 
+    this.handleTouchStart = this.handleTouchStart.bind(this);
     this.handleTouchEnd = this.handleTouchEnd.bind(this);
     this.tick = this.tick.bind(this);
+    wx.onTouchStart(this.handleTouchStart);
     wx.onTouchEnd(this.handleTouchEnd);
     if (typeof wx.setPreferredFramesPerSecond === 'function') {
       wx.setPreferredFramesPerSecond(60);
@@ -84,7 +99,33 @@ class MiniGameApp {
     this.raf(this.tick);
   }
 
+  handleTouchStart(event) {
+    const touch = event.changedTouches && event.changedTouches[0]
+      ? event.changedTouches[0]
+      : event.touches && event.touches[0];
+    if (!touch) {
+      return;
+    }
+    const point = {
+      x: typeof touch.clientX === 'number' ? touch.clientX : touch.x,
+      y: typeof touch.clientY === 'number' ? touch.clientY : touch.y
+    };
+    this.touchPoint = point;
+
+    for (let i = this.interactions.length - 1; i >= 0; i -= 1) {
+      const target = this.interactions[i];
+      const hit = target.type === 'circle'
+        ? ui.hitCircle(point, target)
+        : ui.hitRect(point, target);
+      if (hit && target.type === 'rect') {
+        this.pressedButtons.add(target);
+        break;
+      }
+    }
+  }
+
   tick() {
+    this.updateRipples();
     this.render();
     this.raf(this.tick);
   }
@@ -133,21 +174,76 @@ class MiniGameApp {
         ? ui.hitCircle(point, target)
         : ui.hitRect(point, target);
       if (hit) {
+        if (target.type === 'rect' && this.pressedButtons.has(target)) {
+          this.addRipple(point);
+        }
         target.onTap();
         break;
       }
     }
+    this.pressedButtons.clear();
+    this.touchPoint = null;
+  }
+
+  addRipple(point) {
+    this.ripples.push({
+      x: point.x,
+      y: point.y,
+      startTime: Date.now(),
+      radius: 0
+    });
+  }
+
+  updateRipples() {
+    const now = Date.now();
+    this.ripples = this.ripples.filter((r) => {
+      const elapsed = now - r.startTime;
+      r.radius = elapsed / RIPPLE_DURATION * 60;
+      return elapsed < RIPPLE_DURATION;
+    });
+  }
+
+  drawRipples() {
+    this.ripples.forEach((r) => {
+      const elapsed = Date.now() - r.startTime;
+      const progress = Math.min(elapsed / RIPPLE_DURATION, 1);
+      const alpha = 1 - progress;
+      this.ctx.save();
+      this.ctx.beginPath();
+      this.ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
+      this.ctx.strokeStyle = `rgba(139, 90, 43, ${alpha * 0.4})`;
+      this.ctx.lineWidth = 2;
+      this.ctx.stroke();
+      this.ctx.restore();
+    });
+  }
+
+  isButtonPressed(rect) {
+    for (const btn of this.pressedButtons) {
+      if (btn.x === rect.x && btn.y === rect.y &&
+          btn.width === rect.width && btn.height === rect.height) {
+        return true;
+      }
+    }
+    return false;
   }
 
   registerRect(rect, onTap) {
     this.interactions.push({
       type: 'rect',
+      rect,
       x: rect.x,
       y: rect.y,
       width: rect.width,
       height: rect.height,
       onTap
     });
+  }
+
+  drawAndRegisterButton(rect, options, onTap) {
+    const isPressed = this.isButtonPressed(rect);
+    ui.drawButton(this.ctx, rect, Object.assign({}, options, { pressed: isPressed }));
+    this.registerRect(rect, onTap);
   }
 
   registerCircle(circle, onTap) {
@@ -390,6 +486,7 @@ class MiniGameApp {
     this.interactions = [];
     this.ctx.clearRect(0, 0, this.windowWidth, this.windowHeight);
     this.drawBackground();
+    this.drawRipples();
 
     if (this.scene === 'settings') {
       this.renderSettings();
@@ -400,6 +497,60 @@ class MiniGameApp {
       return;
     }
     this.renderHome();
+  }
+
+  drawWinOverlay(winner) {
+    const view = this.match.getViewModel();
+    const now = Date.now();
+    if (!this.winAnimStart) {
+      this.winAnimStart = now;
+    }
+    const elapsed = now - this.winAnimStart;
+    const progress = Math.min(elapsed / 600, 1);
+    const easeProgress = ui.easeOutQuad(progress);
+
+    const overlayAlpha = easeProgress * 0.6;
+    this.ctx.save();
+    this.ctx.fillStyle = `rgba(0, 0, 0, ${overlayAlpha})`;
+    this.ctx.fillRect(0, 0, this.windowWidth, this.windowHeight);
+
+    const centerY = this.windowHeight * 0.4;
+    const scale = 0.5 + easeProgress * 0.5;
+    const text = view.state.winner ? `${view.state.winner === PLAYERS.BLACK ? '黑方' : '白方'}获胜` : '平局';
+
+    this.ctx.translate(this.windowWidth / 2, centerY);
+    this.ctx.scale(scale, scale);
+
+    this.ctx.font = 'bold 48px "PingFang SC", "Microsoft YaHei", sans-serif';
+    this.ctx.textAlign = 'center';
+    this.ctx.textBaseline = 'middle';
+    this.ctx.fillStyle = view.state.winner === PLAYERS.BLACK ? '#1f242b' : '#efe7da';
+    this.ctx.shadowColor = 'rgba(0, 0, 0, 0.3)';
+    this.ctx.shadowBlur = 20;
+    this.ctx.fillText(text, 0, 0);
+
+    this.ctx.restore();
+
+    const buttonY = centerY + 80;
+    const buttonWidth = 200;
+    const buttonHeight = 50;
+    const buttonX = (this.windowWidth - buttonWidth) / 2;
+
+    const buttonAlpha = Math.max(0, (progress - 0.3) / 0.7);
+    if (buttonAlpha > 0) {
+      this.ctx.save();
+      this.ctx.globalAlpha = buttonAlpha;
+      const buttonRect = { x: buttonX, y: buttonY, width: buttonWidth, height: buttonHeight };
+      this.drawAndRegisterButton(buttonRect, {
+        label: '再来一局',
+        variant: 'primary',
+        fontSize: 16
+      }, () => {
+        this.winAnimStart = null;
+        this.match.resetGame();
+      });
+      this.ctx.restore();
+    }
   }
 
   drawBackground() {
@@ -461,13 +612,12 @@ class MiniGameApp {
       textBaseline: 'middle'
     });
     const backRect = { x: rect.x + 10, y: rect.y + 9, width: 72, height: 34 };
-    ui.drawButton(this.ctx, backRect, {
+    this.drawAndRegisterButton(backRect, {
       label: '返回',
       variant: 'ghost',
       fontSize: 14,
       shadow: false
-    });
-    this.registerRect(backRect, onBack);
+    }, onBack);
     return rect;
   }
 
@@ -546,12 +696,11 @@ class MiniGameApp {
         width: buttonWidth,
         height: 34
       };
-      ui.drawButton(this.ctx, rect, {
+      this.drawAndRegisterButton(rect, {
         label: item.label,
         variant: item.variant,
         fontSize: 14
-      });
-      this.registerRect(rect, () => this.startMode(item.mode));
+      }, () => this.startMode(item.mode));
     });
 
     y += modeRect.height + 18;
@@ -578,13 +727,12 @@ class MiniGameApp {
       fillStyle: '#6c5641'
     });
     const openRect = { x: x + 18, y: y + 112, width: width - 36, height: 28 };
-    ui.drawButton(this.ctx, openRect, {
+    this.drawAndRegisterButton(openRect, {
       label: '打开设置',
       variant: 'ghost',
       fontSize: 14,
       shadow: false
-    });
-    this.registerRect(openRect, () => this.openSettings());
+    }, () => this.openSettings());
   }
 
   renderSettings() {
@@ -632,29 +780,26 @@ class MiniGameApp {
     this.drawSettingRow(volumeRect, '音量', `${Math.round(this.settings.audio.volume * 100)}%`);
     const minusRect = { x: volumeRect.x + volumeRect.width - 110, y: volumeRect.y + 11, width: 46, height: 30 };
     const plusRect = { x: volumeRect.x + volumeRect.width - 56, y: volumeRect.y + 11, width: 46, height: 30 };
-    ui.drawButton(this.ctx, minusRect, {
+    this.drawAndRegisterButton(minusRect, {
       label: '-',
       variant: 'ghost',
       fontSize: 18,
       shadow: false
-    });
-    ui.drawButton(this.ctx, plusRect, {
+    }, () => this.stepVolume(-0.05));
+    this.drawAndRegisterButton(plusRect, {
       label: '+',
       variant: 'secondary',
       fontSize: 18,
       shadow: false
-    });
-    this.registerRect(minusRect, () => this.stepVolume(-0.05));
-    this.registerRect(plusRect, () => this.stepVolume(0.05));
+    }, () => this.stepVolume(0.05));
 
     y += panelRect.height + 18;
     const resetRect = { x, y, width, height: 42 };
-    ui.drawButton(this.ctx, resetRect, {
+    this.drawAndRegisterButton(resetRect, {
       label: '恢复默认设置',
       variant: 'danger',
       fontSize: 15
-    });
-    this.registerRect(resetRect, () => this.resetDefaults());
+    }, () => this.resetDefaults());
   }
 
   drawSettingRow(rect, label, value) {
@@ -683,13 +828,12 @@ class MiniGameApp {
 
     if (view.mode !== 'online') {
       const resetRect = { x: topRect.x + topRect.width - 82, y: topRect.y + 9, width: 72, height: 34 };
-      ui.drawButton(this.ctx, resetRect, {
+      this.drawAndRegisterButton(resetRect, {
         label: '重开',
         variant: 'secondary',
         fontSize: 14,
         shadow: false
-      });
-      this.registerRect(resetRect, () => this.match.resetGame());
+      }, () => this.match.resetGame());
     }
 
     const statusRect = { x, y, width, height: view.mode === 'ai' ? 130 : 116 };
@@ -704,13 +848,12 @@ class MiniGameApp {
     });
     if (view.mode === 'ai') {
       const difficultyRect = { x: x + width - 118, y: y + 16, width: 100, height: 28 };
-      ui.drawButton(this.ctx, difficultyRect, {
+      this.drawAndRegisterButton(difficultyRect, {
         label: view.aiDifficultyLabel,
         variant: 'ghost',
         fontSize: 13,
         shadow: false
-      });
-      this.registerRect(difficultyRect, () => this.changeAiDifficulty());
+      }, () => this.changeAiDifficulty());
     }
     ui.drawText(this.ctx, view.statusText, x + 18, y + 50, {
       fontSize: 24,
@@ -755,30 +898,27 @@ class MiniGameApp {
 
       const createRect = { x: x + width - 188, y: y + 16, width: 84, height: 30 };
       const joinRect = { x: x + width - 96, y: y + 16, width: 78, height: 30 };
-      ui.drawButton(this.ctx, createRect, {
+      this.drawAndRegisterButton(createRect, {
         label: '创建',
         variant: 'secondary',
         fontSize: 13,
         shadow: false
-      });
-      ui.drawButton(this.ctx, joinRect, {
+      }, () => this.match.createRoom());
+      this.drawAndRegisterButton(joinRect, {
         label: '加入',
         variant: 'ghost',
         fontSize: 13,
         shadow: false
-      });
-      this.registerRect(createRect, () => this.match.createRoom());
-      this.registerRect(joinRect, () => this.promptJoinRoom());
+      }, () => this.promptJoinRoom());
 
       if (view.roomCode) {
         const leaveRect = { x: x + width - 96, y: y + 56, width: 78, height: 30 };
-        ui.drawButton(this.ctx, leaveRect, {
+        this.drawAndRegisterButton(leaveRect, {
           label: '离开',
           variant: 'danger',
           fontSize: 13,
           shadow: false
-        });
-        this.registerRect(leaveRect, () => this.match.leaveRoom());
+        }, () => this.match.leaveRoom());
       }
       y += roomRect.height + 16;
     }
@@ -833,6 +973,10 @@ class MiniGameApp {
       fontSize: 14,
       fillStyle: '#6b5542'
     });
+
+    if (view.state.winner || (view.state.phase === 'moving' && view.state.onBoard[1] <= 2)) {
+      this.drawWinOverlay(view.state.winner);
+    }
   }
 
   drawPlayerSummary(rect, view) {
@@ -912,6 +1056,8 @@ class MiniGameApp {
     });
     this.ctx.restore();
 
+    this.updatePieceAnimation();
+
     POINTS.forEach((point) => {
       const slot = nodes[point.index];
       const piece = board[point.index];
@@ -935,7 +1081,11 @@ class MiniGameApp {
       }
 
       if (piece === PLAYERS.BLACK || piece === PLAYERS.WHITE) {
-        this.drawPiece(slot.x, slot.y, radius * 1.45, piece, theme);
+        let pieceScale = 1;
+        if (this.pieceAnimation && this.pieceAnimation.index === point.index) {
+          pieceScale = this.pieceAnimation.scale;
+        }
+        this.drawPiece(slot.x, slot.y, radius * 1.45 * pieceScale, piece, theme);
       } else if (piece === PLAYERS.BLOCKED) {
         this.drawBlockedMark(slot.x, slot.y, radius * 1.15, theme);
       } else {
@@ -955,6 +1105,26 @@ class MiniGameApp {
         }, () => config.onSlotTap(point.index));
       }
     });
+  }
+
+  updatePieceAnimation() {
+    if (!this.pieceAnimation) {
+      return;
+    }
+    const elapsed = Date.now() - this.pieceAnimation.startTime;
+    const progress = Math.min(elapsed / PIECE_ANIM_DURATION, 1);
+    this.pieceAnimation.scale = ui.easeOutQuad(progress) * 0.3 + 0.7;
+    if (progress >= 1) {
+      this.pieceAnimation = null;
+    }
+  }
+
+  triggerPieceAnimation(index) {
+    this.pieceAnimation = {
+      index,
+      startTime: Date.now(),
+      scale: 0.7
+    };
   }
 
   drawBlockedMark(x, y, radius, theme) {

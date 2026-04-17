@@ -18,6 +18,8 @@ class MatchController {
     this.client = null;
     this.aiTimer = null;
     this.onChange = null;
+    this.onPiecePlaced = null;
+    this.onGameReset = null;
 
     this.handleSocketStatus = this.handleSocketStatus.bind(this);
     this.handleSocketError = this.handleSocketError.bind(this);
@@ -274,6 +276,18 @@ class MatchController {
     this.view.busyText = '';
     this.refreshViewState(result.state, -1);
 
+    if (typeof this.onPiecePlaced === 'function') {
+      let animIndex = -1;
+      if (action.type === ACTIONS.PLACE) {
+        animIndex = action.index;
+      } else if (action.type === ACTIONS.MOVE) {
+        animIndex = action.to;
+      }
+      if (animIndex !== -1) {
+        this.onPiecePlaced(animIndex);
+      }
+    }
+
     if (this.mode === 'ai') {
       this.scheduleAiTurn();
     }
@@ -358,6 +372,9 @@ class MatchController {
     }
     this.clearAiTimer();
     this.initializeGame();
+    if (typeof this.onGameReset === 'function') {
+      this.onGameReset();
+    }
   }
 
   setJoinCode(value) {
